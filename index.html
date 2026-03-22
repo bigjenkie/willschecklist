@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Will's Gear Check — Sipsey</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111318">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #111318; font-family: -apple-system, 'Helvetica Neue', system-ui, sans-serif; }
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const STORAGE_KEY = "will-clothing-v3";
+
+const items = [
+  {
+    name: "Trail runners / hiking shoes",
+    desc: "Not regular sneakers — needs grip, support, and quick-dry. Must not be cotton-lined.",
+    example: "Altra, HOKA, Brooks, Salomon, Merrell",
+  },
+  {
+    name: "Merino or synthetic long-sleeve base layer",
+    desc: "Thin, moisture-wicking shirt worn next to skin. NOT cotton. Merino wool or polyester blend.",
+    example: "Smartwool, Under Armour Cold Gear, any non-cotton thermal",
+  },
+  {
+    name: "Synthetic hiking tee",
+    desc: "Any polyester/nylon athletic shirt. Dri-fit, moisture-wicking. NOT a cotton t-shirt.",
+    example: "Nike Dri-FIT, Under Armour Tech, any gym shirt that's not cotton",
+  },
+  {
+    name: "Fleece or mid-layer pullover",
+    desc: "Polyester fleece, grid fleece, or synthetic pullover. Worn over base layer for warmth. NOT a cotton hoodie.",
+    example: "Columbia fleece, North Face, Patagonia, any poly fleece",
+  },
+  {
+    name: "Down or synthetic puffy jacket",
+    desc: "Lightweight insulated jacket for camp and sleeping. Packable. Down or synthetic fill.",
+    example: "Patagonia Nano Puff, North Face ThermoBall, any packable puffer",
+  },
+  {
+    name: "Rain jacket (waterproof, not water-resistant)",
+    desc: "Actual waterproof shell with hood. Not a windbreaker or 'water-resistant' jacket.",
+    example: "North Face Venture, any jacket labeled 'waterproof'",
+  },
+  {
+    name: "Hiking pants (non-cotton)",
+    desc: "Lightweight, quick-dry pants. Nylon or poly blend. NOT jeans, NOT joggers, NOT cotton sweats.",
+    example: "Columbia Silver Ridge, any stretchy nylon hiking pants",
+  },
+  {
+    name: "Wool hiking socks (2 pairs)",
+    desc: "Merino wool or wool-blend crew socks. NOT cotton athletic socks. Need 2 pairs — one to hike, one dry for camp.",
+    example: "Darn Tough, Smartwool, any merino hiking socks",
+  },
+  {
+    name: "Camp shorts or sleep pants",
+    desc: "Lightweight shorts or pants for sleeping and hanging around camp. Athletic shorts work fine.",
+    example: "Any gym shorts, running shorts, lightweight joggers (poly ok)",
+  },
+  {
+    name: "Buff / neck gaiter",
+    desc: "Stretchy tube that works as sun protection, headband, dust mask, or pillow cover.",
+    example: "BUFF brand, or any neck gaiter",
+  },
+  {
+    name: "Beanie / warm hat",
+    desc: "Lightweight knit beanie for cold mornings and nights. Anything works here.",
+    example: "Carhartt, any knit beanie",
+  },
+  {
+    name: "Thin liner gloves",
+    desc: "Optional but nice for early morning. Thin stretch gloves, touchscreen-compatible is a plus.",
+    example: "Any thin running gloves or knit gloves",
+  },
+  {
+    name: "Water shoes or camp sandals",
+    desc: "For creek crossings (thigh-deep water) and walking around camp. Old sneakers or sport sandals work.",
+    example: "Crocs, Tevas, Chacos, old sneakers you don't mind getting soaked",
+  },
+];
+
+const statusOptions = [
+  { value: "need", label: "✗ Need", color: "#f87171", bg: "rgba(248,113,113,0.08)" },
+  { value: "own", label: "✓ Have it", color: "#4ade80", bg: "rgba(74,222,128,0.08)" },
+  { value: "maybe", label: "~ Maybe", color: "#fbbf24", bg: "rgba(251,191,36,0.08)" },
+];
+
+function loadStatuses() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function saveStatuses(arr) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch {}
+}
+
+function App() {
+  const [statuses, setStatuses] = useState(() => {
+    const saved = loadStatuses();
+    return saved && saved.length === items.length ? saved : items.map(() => "need");
+  });
+
+  useEffect(() => { saveStatuses(statuses); }, [statuses]);
+
+  const cycle = (idx) => {
+    setStatuses(prev => {
+      const next = [...prev];
+      const order = ["need", "own", "maybe"];
+      const cur = order.indexOf(next[idx]);
+      next[idx] = order[(cur + 1) % order.length];
+      return next;
+    });
+  };
+
+  const counts = {
+    own: statuses.filter(s => s === "own").length,
+    maybe: statuses.filter(s => s === "maybe").length,
+    need: statuses.filter(s => s === "need").length,
+  };
+
+  const mono = "'JetBrains Mono', monospace";
+
+  return (
+    <div style={{
+      fontFamily: "-apple-system, 'Helvetica Neue', system-ui, sans-serif",
+      background: "#111318",
+      color: "#e4e2dd",
+      minHeight: "100vh",
+      maxWidth: 480,
+      margin: "0 auto",
+      padding: "0 0 40px",
+    }}>
+      {/* Header */}
+      <div style={{ padding: "24px 16px 16px" }}>
+        <h1 style={{ fontFamily: mono, fontSize: 16, fontWeight: 700, margin: 0, letterSpacing: "-0.3px" }}>
+          WILL'S CLOTHING CHECK
+        </h1>
+        <p style={{ fontSize: 13, color: "#9ca3af", margin: "6px 0 0", lineHeight: 1.5 }}>
+          Sipsey Wilderness · Mar 28–29 · Highs ~70°F, lows ~38°F<br/>
+          <span style={{ color: "#6b7280" }}>Mark anything you already own. Everything else we'll get.</span>
+        </p>
+        <p style={{ fontSize: 12, color: "#6b7280", margin: "8px 0 0", lineHeight: 1.5 }}>
+          Tap each item if you already own it: <span style={{ color: "#f87171" }}>Need</span> → <span style={{ color: "#4ade80" }}>Have it</span> → <span style={{ color: "#fbbf24" }}>Maybe</span>. The key rule is <strong style={{ color: "#e4e2dd" }}>no cotton</strong> — it stays wet, gets cold, and chafes.
+        </p>
+      </div>
+
+      {/* Summary strip */}
+      <div style={{ display: "flex", gap: 6, padding: "0 16px 16px" }}>
+        {[
+          { label: "Have", count: counts.own, color: "#4ade80" },
+          { label: "Maybe", count: counts.maybe, color: "#fbbf24" },
+          { label: "Need", count: counts.need, color: "#f87171" },
+        ].map((s, i) => (
+          <div key={i} style={{
+            flex: 1, textAlign: "center", padding: "8px 0",
+            background: "#181b21", borderRadius: 8,
+            border: "1px solid " + s.color + "22",
+          }}>
+            <div style={{ fontFamily: mono, fontSize: 20, fontWeight: 700, color: s.color }}>{s.count}</div>
+            <div style={{ fontFamily: mono, fontSize: 9, color: s.color, opacity: 0.7, marginTop: 2 }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Items */}
+      <div style={{ padding: "0 16px" }}>
+        {items.map((item, idx) => {
+          const status = statuses[idx];
+          const opt = statusOptions.find(o => o.value === status);
+          return (
+            <div
+              key={idx}
+              onClick={() => cycle(idx)}
+              style={{
+                background: opt.bg || "#15181e",
+                border: "1px solid " + (status === "unknown" ? "#232730" : opt.color + "30"),
+                borderRadius: 10,
+                padding: "12px 14px",
+                marginBottom: 8,
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+                WebkitUserSelect: "none",
+                userSelect: "none",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{
+                    fontSize: 14, fontWeight: 600, color: "#e4e2dd",
+                    marginBottom: 3,
+                    textDecoration: status === "own" ? "line-through" : "none",
+                    opacity: status === "own" ? 0.5 : 1,
+                  }}>
+                    {item.name}
+                  </div>
+                  <div style={{ fontSize: 12, color: "#8b8d91", lineHeight: 1.4, marginBottom: 4 }}>
+                    {item.desc}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#6b7280", lineHeight: 1.4 }}>
+                    <span style={{ color: "#7c8087" }}>e.g.</span> {item.example}
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0, gap: 4 }}>
+                  <div style={{
+                    fontFamily: mono,
+                    fontSize: 11, fontWeight: 600,
+                    color: opt.color,
+                    background: opt.color + "20",
+                    padding: "3px 8px",
+                    borderRadius: 5,
+                    minWidth: 70,
+                    textAlign: "center",
+                  }}>
+                    {opt.label}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Footer note */}
+      <div style={{
+        margin: "16px 16px 0",
+        padding: "12px 14px",
+        background: "#181b21",
+        borderRadius: 10,
+        border: "1px solid #232730",
+        fontSize: 12,
+        color: "#6b7280",
+        lineHeight: 1.6,
+      }}>
+        <strong style={{ color: "#9ca3af" }}>The no-cotton rule:</strong> Cotton absorbs sweat and rain, stays wet for hours, loses all insulation when wet, and chafes. If the tag says 100% cotton, it stays home. Polyester, nylon, and merino wool are all good. A cotton-poly blend is acceptable for camp clothes but not for hiking.
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+</body>
+</html>
